@@ -1,0 +1,820 @@
+{
+  "name": "Кузнечная артель",
+  "short_name": "Артель",
+  "lang": "ru",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#171412",
+  "theme_color": "#171412",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
+
+// Офлайн: сразу отдаём сохранённую копию, а свежую подгружаем к следующему запуску.
+const CACHE='artel-iphone-1';
+const FILES=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(
+  caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('artel-iphone-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())
+));
+self.addEventListener('fetch',e=>{
+  if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
+  e.respondWith(caches.open(CACHE).then(async c=>{
+    const hit=await c.match(e.request,{ignoreSearch:true});
+    const fresh=fetch(e.request).then(r=>{if(r.ok&&!r.redirected)return c.put(e.request,r.clone()).then(()=>r);return r});
+    if(hit){e.waitUntil(fresh.catch(()=>{}));return hit}
+    return fresh;
+  }));
+});
+
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171412">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Артель">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Кузнечная артель — вид сверху</title>
+<style>
+:root{
+  --bg:#171412;--panel:#241f1c;--panel2:#332a24;--line:#5b4636;--line2:#7a5b42;
+  --text:#efe2cf;--muted:#b7a48f;--amber:#f0b46a;--amber2:#ffcf87;
+  --green:#9fc39a;--red:#d96a4a;--blue:#8fb4c9;--shadow:#0e0c0b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 ui-monospace,Menlo,"Cascadia Mono",Consolas,"Courier New",monospace}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--amber2);outline-offset:2px}
+button:disabled{opacity:.42;cursor:not-allowed}
+.shell{max-width:1480px;margin:auto;padding:16px}
+.header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border-bottom:3px solid var(--line);padding-bottom:12px}
+.header h1{font-size:23px;margin:2px 0 0;color:var(--amber2);letter-spacing:.08em;text-shadow:2px 2px #000}
+.label{font-size:10px;letter-spacing:.15em;color:#ba8b6d;text-transform:uppercase}
+.resources{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:#2b231d;border:2px solid var(--line2);box-shadow:0 3px 0 var(--shadow);padding:8px 12px;color:var(--amber2);white-space:nowrap}
+.grid{display:grid;grid-template-columns:270px minmax(420px,1fr) 310px;gap:12px;margin-top:14px;align-items:start}
+.orders{order:0}.scene{order:1}.workers{order:2}
+.panel{background:var(--panel);border:2px solid var(--line);box-shadow:0 4px 0 var(--shadow);padding:12px;min-width:0}
+.panel h2{font-size:11px;color:var(--amber);letter-spacing:.12em;text-transform:uppercase;margin:0 0 12px}
+.card{background:var(--panel2);border:2px solid var(--line2);padding:12px;margin-bottom:10px}
+.card h3{margin:4px 0 6px;color:var(--amber2);font-size:18px}
+.muted{color:var(--muted);font-size:12px}
+.badge{display:inline-block;background:#813f30;color:#ffddac;padding:3px 6px;font-size:10px;letter-spacing:.08em;margin-bottom:5px}
+.btn{background:#80513a;border:2px solid #bf815b;box-shadow:0 3px 0 #2a1a12;padding:9px 10px;font-weight:bold}
+@media(hover:hover){.btn:hover:not(:disabled){background:#a26748}}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #2a1a12}
+.btn.primary{background:#a45237;border-color:#e08b58}
+.btn.secondary{background:#3a332d;border-color:#7a6250}
+.btn.full{width:100%;margin-top:8px}
+.btn.small{padding:6px 8px;font-size:11px}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.scenehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:10px}
+.scenehead b{color:#f3cd9f;letter-spacing:.08em}
+.scene-wrap{position:relative;border:3px solid var(--line2);background:#1b1714;box-shadow:0 4px 0 var(--shadow);touch-action:manipulation}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:pointer}
+.scene-tag{position:absolute;top:8px;left:8px;background:rgba(20,17,16,.82);border:1px solid var(--line2);color:var(--amber2);font-size:10px;letter-spacing:.12em;padding:4px 6px;pointer-events:none}
+.toast{position:absolute;top:13%;width:100%;text-align:center;color:#ffe2a4;text-shadow:2px 2px #351a17;font-weight:bold;font-size:18px;pointer-events:none;opacity:0;transition:opacity .12s}
+.toast.show{opacity:1}
+.hint{background:#382b25;border:2px solid #75503d;color:#e4c6a3;padding:10px;margin-top:8px;min-height:62px;font-size:12px}
+.bar{height:14px;border:2px solid var(--line2);background:#171310;padding:2px;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--amber);width:0;transition:width .12s}
+.worker{width:100%;text-align:left;background:var(--panel2);border:2px solid #5f4a3a;padding:10px;margin-bottom:8px;display:block;color:inherit}
+.worker.selected{border-color:var(--amber);background:#42352b}
+.worker.assigned{border-color:var(--green);box-shadow:inset 0 0 0 1px #2c3a2c}
+.worker.locked{opacity:.62;cursor:default;background:#2a2420}
+.worker-top{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.worker b{color:var(--amber2)}
+.worker em{font-style:normal;font-size:10px;color:var(--muted)}
+.craft-list{display:block;font-size:11px;color:#d8c6ae;margin:5px 0}
+.worker-state{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.worker.assigned .worker-state{color:var(--green)}
+.worker-stats{display:block;color:#bdaa96;margin-top:3px;font-size:11px}
+.upgrade{display:grid;grid-template-columns:1fr auto;gap:3px;width:100%;text-align:left;border:2px solid #6c5041;background:#382e29;padding:7px;margin-top:6px;color:inherit}
+.upgrade b{font-size:11px;color:#f1c9a1}
+.upgrade span{font-size:11px;color:#efbd79}
+.upgrade small{grid-column:1/-1;color:#b7a797;font-size:10px}
+.status{margin-top:12px;padding-top:10px;border-top:2px solid #5a4539}
+.material-row{display:grid;grid-template-columns:1fr auto auto;gap:4px;align-items:center;margin-top:6px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;color:#a49788;font-size:11px}
+.notification{animation:pulse 1.5s infinite}
+@keyframes pulse{50%{filter:brightness(1.35)}}
+@media(max-width:1100px){
+  .grid{grid-template-columns:240px minmax(360px,1fr)}
+  .workers{grid-column:1/-1}
+  .worker-list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .worker{margin-bottom:0}
+  .upgrade-list{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+}
+@media(max-width:760px){
+  .shell{padding:9px}
+  .grid{display:flex;flex-direction:column}
+  .header h1{font-size:18px}
+  .worker-list{grid-template-columns:1fr}
+  .upgrade-list{grid-template-columns:1fr 1fr}
+  .toast{font-size:14px}
+}
+/* ---------- iPhone / сенсорный экран ---------- */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg)}
+body{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{touch-action:manipulation;border-radius:0;-webkit-appearance:none;appearance:none}
+.tabs{display:none}
+.modal{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;background:rgba(10,8,7,.8);display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+.modal[hidden]{display:none}
+.modal-box{background:var(--panel);border:3px solid var(--line2);box-shadow:0 4px 0 var(--shadow);max-width:520px;width:100%;max-height:100%;overflow:auto;-webkit-overflow-scrolling:touch;padding:16px}
+.modal-text{white-space:pre-line;font-size:13px}
+.modal-actions{display:flex;gap:8px;margin-top:16px}
+.modal-actions .btn{flex:1;min-height:44px}
+.modal-actions [hidden]{display:none}
+@media(max-width:760px),(max-height:500px) and (orientation:landscape){
+  .shell{padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(84px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+  body::before{content:"";position:fixed;z-index:30;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg)}
+  .header{flex-wrap:nowrap;gap:8px;padding-bottom:8px}
+  .header .label{display:none}
+  .header h1{font-size:14px;margin:0;letter-spacing:.03em;line-height:1.2}
+  .resources{flex-wrap:nowrap;gap:6px}
+  .chip{padding:5px 8px;font-size:12px}
+  .grid{display:block;margin-top:8px}
+  .scenehead{margin-bottom:6px}
+  .scene-tag{display:none}
+  .hint{min-height:0;padding:7px 9px;margin-top:6px}
+  .bar{margin:6px 0 4px}
+  .toast{font-size:15px}
+  .btn.small,.btn.full{min-height:44px;font-size:12px}
+  .strike-row{display:block}
+  #strike{position:fixed;z-index:20;left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));min-height:60px;font-size:17px;background:#a45237;border-color:#e08b58;box-shadow:0 3px 0 #2a1a12,0 0 0 10px var(--bg)}
+  #strike.idle{background:#3a332d;border-color:#7a6250}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px}
+  .tab{position:relative;min-height:44px;padding:4px 0;font-size:11px;font-weight:bold;background:#2b231d;border:2px solid var(--line);border-bottom-width:0;color:var(--muted)}
+  .tab.on{background:var(--panel);border-color:var(--line2);color:var(--amber2)}
+  .tab.alert::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;background:var(--red)}
+  .panel{padding:10px}
+  .panel .status{margin-top:0;padding-top:0;border-top:0}
+  .card .status{margin-top:10px;padding-top:8px;border-top:2px solid #5a4539}
+  [data-pane]{display:none}
+  body[data-tab=order] [data-pane=order],body[data-tab=shop] [data-pane=shop],body[data-tab=workers] [data-pane=workers],body[data-tab=skills] [data-pane=skills]{display:block}
+  body[data-tab=order] .workers,body[data-tab=shop] .workers,body[data-tab=workers] .orders,body[data-tab=skills] .orders{display:none}
+  .panel .status+.status{margin-top:12px}
+  .worker{margin-bottom:8px}
+  .upgrade-list{grid-template-columns:1fr}
+  .upgrade{min-height:48px;padding:8px}
+  .upgrade b,.upgrade span,.upgrade small{font-size:12px}
+  .craft-list,.worker-stats,.worker em,.worker-state{font-size:12px}
+  .material-row .btn{min-width:82px}
+  .foot{display:block;text-align:center}
+  .foot>div{display:flex;gap:6px;margin-top:8px}
+  .foot .btn{flex:1;padding:6px 4px;font-size:11px}
+}
+@media(max-width:360px){.header h1{font-size:12px}.chip{font-size:11px;padding:5px 6px}}
+@media(max-height:500px) and (orientation:landscape){
+  .shell{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+  .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:0 12px}
+  .scene{grid-column:1;grid-row:1/3;position:sticky;top:env(safe-area-inset-top);align-self:start}
+  .scenehead,.hint{display:none}
+  .scene canvas{width:auto;height:calc(100vh - 170px);max-width:100%;margin:auto;object-fit:contain}
+  .tabs{grid-column:2;grid-row:1;margin-top:0}
+  .orders,.workers{grid-column:2;grid-row:2}
+  #strike{position:static;width:100%;min-height:48px;margin-top:4px;box-shadow:0 3px 0 #2a1a12}
+}
+</style>
+</head>
+<body data-tab="order">
+<main class="shell">
+  <header class="header">
+    <div>
+      <div class="label">инкрементальная игра · прототип 0.3</div>
+      <h1>⚒&#xFE0E; КУЗНЕЧНАЯ АРТЕЛЬ</h1>
+    </div>
+    <div class="resources">
+      <div class="chip">◈ <b id="money">0</b></div>
+      <div class="chip">Ур. <b id="level">1</b></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="scene">
+      <div class="scenehead"><b>МАСТЕРСКАЯ</b><span class="label" id="sceneStatus"></span></div>
+      <div class="scene-wrap">
+        <canvas id="scene" width="768" height="540" aria-label="Кузница, вид сверху. Кликните по кузнецу, выполняющему заказ, чтобы ударить молотом."></canvas>
+        <span class="scene-tag">ВИД СВЕРХУ</span>
+        <div id="toast" class="toast"></div>
+      </div>
+      <div class="hint" id="hint"></div>
+      <div class="bar"><i id="progress"></i></div>
+      <div class="row strike-row">
+        <span id="progressText" class="muted"></span>
+        <button id="strike" class="btn small secondary">⚒ Ударить · пробел</button>
+      </div>
+    </section>
+
+    <nav class="tabs" id="tabs" aria-label="Разделы">
+      <button class="tab" data-tab="order">Заказ</button>
+      <button class="tab" data-tab="shop">Склад</button>
+      <button class="tab" data-tab="workers">Кузнецы</button>
+      <button class="tab" data-tab="skills">Обучение</button>
+    </nav>
+
+    <aside class="panel orders">
+      <h2 data-pane="order">01 / Доска заказов</h2>
+      <div class="card" data-pane="order">
+        <span class="badge" id="orderBadge">НОВЫЙ ЗАКАЗ</span>
+        <h3 id="orderName"></h3>
+        <div class="muted" id="orderDescription"></div>
+        <div class="status">
+          <div class="row"><span>Награда</span><b id="reward"></b></div>
+          <div class="row muted"><span>Специалист</span><span id="required"></span></div>
+          <div class="row muted"><span>Кузнец</span><span id="orderWorker"></span></div>
+        </div>
+        <button id="orderButton" class="btn primary full notification"></button>
+      </div>
+      <div class="muted" id="orderExtra" data-pane="order"></div>
+      <div class="status" data-pane="shop">
+        <h2>Материалы</h2>
+        <div id="materials"></div>
+        <div class="muted" style="margin-top:8px">Материалы списываются при начале каждого изделия.</div>
+      </div>
+      <div class="status" data-pane="order">
+        <div class="row muted"><span>Выполнено</span><b id="completed"></b></div>
+        <div class="row muted"><span>Случаев брака</span><b id="defects"></b></div>
+      </div>
+    </aside>
+
+    <aside class="panel workers">
+      <h2 data-pane="workers">02 / Кузнецы и специализации</h2>
+      <div id="workerList" class="worker-list" data-pane="workers"></div>
+      <button id="hire" class="btn full" data-pane="workers"></button>
+      <div class="status" data-pane="skills">
+        <div class="row"><h2 style="margin:0">03 / Обучение</h2><span id="chosen" class="label"></span></div>
+        <div id="upgradeList" class="upgrade-list"></div>
+      </div>
+      <div class="status" data-pane="skills">
+        <h2>04 / Автоматизация</h2>
+        <div id="automation"></div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="foot">
+    <span>Автосохранение в браузере · один заказ — один кузнец · без внешних ресурсов</span>
+    <div>
+      <button class="btn small secondary" id="sound">♪ Звук: вкл.</button>
+      <button class="btn small secondary" id="help">? Помощь</button>
+      <button class="btn small secondary" id="reset">Начать заново</button>
+    </div>
+  </footer>
+</main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" hidden>
+  <div class="modal-box">
+    <div class="modal-text" id="modalText"></div>
+    <div class="modal-actions"><button class="btn secondary" id="modalCancel">Отмена</button><button class="btn primary" id="modalOk">Понятно</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const c=$('#scene'),ctx=c.getContext('2d');
+ctx.imageSmoothingEnabled=false;
+const phoneQuery=matchMedia('(max-width:760px),(max-height:500px) and (orientation:landscape)');
+const touchDevice=matchMedia('(pointer:coarse)').matches;
+const isPhone=()=>phoneQuery.matches;
+const W=768,H=540;
+const KEY='artel-v2',SAVE_VERSION=3;
+
+/* Порядок рецептов сохранён совместимым с прошлыми сохранениями.
+   Специализации заданы явно: никаких пересечений между кузнецами. */
+const recipes=[
+  {name:'Нож',desc:'Простой нож из лёгкого металла и кожи.',tier:1,hits:5,reward:10,icon:'knife',cost:{iron:1,leather:1}},
+  {name:'Меч',desc:'Клинок для городской стражи.',tier:2,hits:10,reward:28,icon:'sword',cost:{iron:1,steel:1}},
+  {name:'Молот',desc:'Крепкий молот для каменщика.',tier:2,hits:11,reward:32,icon:'hammer',cost:{iron:1,steel:1}},
+  {name:'Кирка',desc:'Инструмент для рудокопа.',tier:2,hits:12,reward:36,icon:'pick',cost:{iron:1,steel:1}},
+  {name:'Шлем',desc:'Защита для головы воина.',tier:3,hits:15,reward:55,icon:'helmet',cost:{steel:2,leather:1}},
+  {name:'Нагрудник',desc:'Тяжёлая пластинчатая броня.',tier:3,hits:18,reward:70,icon:'armor',cost:{steel:2,leather:1}},
+  {name:'Поножи',desc:'Доспехи для дальней дороги.',tier:3,hits:17,reward:65,icon:'legs',cost:{steel:2,leather:1}},
+  {name:'Копьё',desc:'Древко и наконечник для охотника.',tier:1,hits:7,reward:16,icon:'spear',cost:{iron:2,leather:1}},
+  {name:'Подкова',desc:'Пара подков для крестьянской лошади.',tier:1,hits:6,reward:14,icon:'horseshoe',cost:{iron:2}},
+  {name:'Алебарда',desc:'Длинное древко с топором и остриём.',tier:2,hits:14,reward:44,icon:'halberd',cost:{iron:2,steel:1}},
+  {name:'Щит',desc:'Кожаный щит со стальным умбоном.',tier:3,hits:13,reward:48,icon:'shield',cost:{steel:1,leather:2}}
+];
+const roleRecipes=[
+  [0,7,8],       // Остап: нож, копьё, подкова
+  [1,3,2,9],     // Мирон: меч, кирка, молот, алебарда
+  [5,6,4,10]     // Яромир: нагрудник, поножи, шлем, щит
+];
+const materials={iron:{name:'Железо',price:3},leather:{name:'Кожа',price:2},steel:{name:'Сталь',price:6}};
+const names=['Остап','Мирон','Яромир'];
+const tiers=['','Подмастерье','Оружейник','Бронник'];
+const roleColors=[['#8a5d46','#b07a52'],['#5d736c','#8aa39a'],['#666b79','#939aa8']];
+const stations=[{x:144},{x:384},{x:624}];
+const upgradeMax={mastery:5,speed:3,skill:4,quality:5};
+
+function worker(t){return {tier:t,mastery:0,speed:0,skill:0,quality:0}}
+function fresh(){return {version:SAVE_VERSION,money:0,done:0,defects:0,workers:[worker(1)],selected:0,assigned:-1,recipe:0,accepted:false,progress:0,open:false,sound:true,inventory:{iron:5,leather:5,steel:0},unitStarted:false,quantity:1,produced:0,special:false,eventSeen:false,autoForge:0,autoOrder:false,debt:0}}
+function num(v,d=0){return Number.isFinite(+v)?+v:d}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function unlockedRecipes(state=s){const pool=[];for(let i=0;i<state.workers.length;i++)pool.push(...roleRecipes[i]);return pool}
+function nextRecipe(){const pool=unlockedRecipes();return pool[s.done%pool.length]}
+function load(){
+  let base=fresh(),raw=null;
+  try{raw=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  if(raw&&typeof raw==='object'){
+    base=Object.assign(base,raw);
+    base.inventory=Object.assign({iron:5,leather:5,steel:0},raw.inventory||{});
+  }
+  base.workers=Array.isArray(base.workers)?base.workers.slice(0,3).map((w,i)=>Object.assign(worker(i+1),w||{},{tier:i+1})):[];
+  if(!base.workers.length)base.workers=[worker(1)];
+  for(const w of base.workers)for(const k of Object.keys(upgradeMax))w[k]=clamp(Math.floor(num(w[k])),0,upgradeMax[k]);
+  for(const k of ['money','done','defects','debt'])base[k]=Math.max(0,Math.floor(num(base[k])));
+  for(const k of Object.keys(materials))base.inventory[k]=Math.max(0,Math.floor(num(base.inventory[k])));
+  base.recipe=recipes[base.recipe]?base.recipe:0;
+  base.quantity=Math.max(1,Math.floor(num(base.quantity,1)));
+  base.produced=clamp(Math.floor(num(base.produced)),0,base.quantity);
+  base.autoForge=clamp(Math.floor(num(base.autoForge)),0,6);
+  base.autoOrder=!!base.autoOrder;
+  base.special=!!base.special;
+  base.eventSeen=!!base.eventSeen;
+  base.sound=base.sound!==false;
+  base.selected=clamp(Math.floor(num(base.selected)),0,base.workers.length-1);
+  if(base.accepted&&base.workers[recipes[base.recipe].tier-1]){
+    base.assigned=recipes[base.recipe].tier-1;
+    base.selected=base.assigned;
+    base.progress=clamp(Math.floor(num(base.progress)),0,Math.max(2,recipes[base.recipe].hits-base.workers[base.assigned].speed));
+    base.unitStarted=!!base.unitStarted;
+  }else{
+    base.accepted=false;base.assigned=-1;base.progress=0;base.unitStarted=false;
+    if(!base.workers[recipes[base.recipe].tier-1])base.recipe=0;
+  }
+  if(base.special){
+    if(base.workers[1]){base.recipe=1;base.quantity=30}
+    else{base.special=false;base.recipe=0;base.quantity=1;base.produced=0}
+  }
+  base.version=SAVE_VERSION;
+  return base;
+}
+let s=load();
+let particles=[],animation=[0,0,0],notice=0,last=0,audio=null,flash=0,autoTick=0,orderTick=0;
+/* Списки перерисовываются только при изменениях и не во время касания:
+   иначе автоковка подменяет кнопку под пальцем и нажатие теряется. */
+const htmlCache={};let pressed=false,dirty=false,releaseTimer=0;
+function setHTML(sel,html){
+  if(htmlCache[sel]===html)return;
+  if(pressed){dirty=true;return}
+  htmlCache[sel]=html;$(sel).innerHTML=html;
+}
+function releaseTouch(){pressed=false;if(dirty){dirty=false;update()}}
+document.addEventListener('pointerdown',()=>{clearTimeout(releaseTimer);pressed=true},true);
+for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,()=>{clearTimeout(releaseTimer);releaseTimer=setTimeout(releaseTouch,80)},true);
+document.addEventListener('click',()=>{pressed=false},true);
+function setTab(name,scroll){
+  document.body.dataset.tab=name;
+  for(const b of document.querySelectorAll('.tab')){const on=b.dataset.tab===name;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+  if(scroll){const top=$('#tabs').getBoundingClientRect().top;if(top<0||top>innerHeight-220)$('#tabs').scrollIntoView({block:'center'})}
+}
+let modalAction=null;
+function showModal(text,action=null){
+  modalAction=action;$('#modalText').textContent=text;
+  $('#modalCancel').hidden=!action;$('#modalOk').textContent=action?'Удалить':'Понятно';$('#modal').hidden=false;
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+function recipe(){return recipes[s.recipe]}
+function selected(){return s.workers[s.selected]}
+function can(w,r=recipe()){return !!w&&w.tier===r.tier}
+function hasSpecialist(r=recipe()){return can(s.workers[r.tier-1],r)}
+function chance(w){return Math.max(2,12-w.quality*2-w.mastery)}
+function hitsRequired(w){return Math.max(2,recipe().hits-w.speed)}
+function need(){return recipe().cost}
+function materialText(r=recipe()){return Object.entries(r.cost).map(([k,n])=>materials[k].name+' ×'+n).join(', ')}
+function enough(){return Object.entries(need()).every(([k,n])=>s.inventory[k]>=n)}
+function beginUnit(){
+  if(s.unitStarted)return true;
+  if(!enough())return false;
+  for(const [k,n] of Object.entries(need()))s.inventory[k]-=n;
+  s.unitStarted=true;return true;
+}
+function receive(amount){const repayment=Math.min(s.debt||0,Math.floor(amount/2));s.debt=(s.debt||0)-repayment;s.money+=amount-repayment}
+function workshopLevel(){return 1+Math.floor(s.done/2)}
+function hireCost(){return s.workers.length===1?30:100}
+function upCost(type,w){const base={mastery:15,speed:25,skill:30,quality:20}[type];return Math.round(base*Math.pow(1.8,w[type]))}
+function notify(t){$('#toast').textContent=t;$('#toast').classList.add('show');notice=110}
+function tone(f,d=.12,type='square',v=.025){
+  if(!s.sound)return;
+  try{
+    audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+    if(audio.state!=='running')audio.resume().catch(()=>{}); // на iOS бывает и 'interrupted' после звонка
+    const o=audio.createOscillator(),g=audio.createGain();
+    o.type=type;o.frequency.setValueAtTime(f,audio.currentTime);
+    o.frequency.exponentialRampToValueAtTime(f*.55,audio.currentTime+d);
+    g.gain.setValueAtTime(v,audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);
+    o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+d);
+  }catch(e){}
+}
+function burst(x,y,colors,n=15){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*4,vy:-Math.random()*4,life:18+Math.random()*25,color:colors[Math.floor(Math.random()*colors.length)],size:Math.random()<.3?3:2})}
+
+function acceptOrder(auto=false){
+  if(s.accepted)return false;
+  if(!hasSpecialist()){if(!auto)notify('НУЖЕН '+tiers[recipe().tier].toUpperCase());return false}
+  s.accepted=true;s.open=true;
+  s.assigned=recipe().tier-1;   // единственный владелец заказа
+  s.selected=s.assigned;
+  s.progress=0;s.unitStarted=false;
+  if(!auto)tone(600,.13,'triangle');
+  save();update();return true;
+}
+function offerSpecial(){
+  if(!s.workers[1])return;
+  s.recipe=1;s.quantity=30;s.produced=0;s.special=true;s.eventSeen=true;
+  s.open=false;s.accepted=false;s.assigned=-1;s.progress=0;s.unitStarted=false;
+  notify('ЗАКАЗ ОТ ЛОРДА!');
+}
+let specialJustFinished=false,orderDoneAt=-1e4;
+function finishOrder(){
+  const pay=s.special?100:recipe().reward*s.quantity;
+  receive(pay);s.done++;orderDoneAt=performance.now();
+  s.accepted=false;s.open=false;s.assigned=-1;s.quantity=1;s.produced=0;
+  s.special=false;s.progress=0;s.unitStarted=false;s.recipe=nextRecipe();
+  notify(specialJustFinished?'ЗАКАЗ ЛОРДА ГОТОВ! +'+pay+' ◈':'ЗАКАЗ ГОТОВ! +'+pay+' ◈');
+  burst(384,120,['#ffda83','#eaaa5e','#fff0c1'],35);tone(740,.25,'triangle');
+  if(!s.eventSeen&&s.done>=5&&s.workers.length>=2)offerSpecial();
+}
+function strike(index=s.assigned,automatic=false){
+  if(!s.accepted||index!==s.assigned)return false;
+  const w=s.workers[index];
+  if(!can(w))return false;
+  if(!beginUnit()){if(!automatic)notify('НЕ ХВАТАЕТ МАТЕРИАЛОВ');return false}
+  animation[index]=1;
+  const cx=stations[index].x;
+  burst(cx,246,['#ffd781','#fc994c','#e95c32'],14);
+  if(!automatic)tone(310+Math.random()*180,.13,'square');
+  const gain=1+(Math.random()<w.skill*.1?1:0);
+  s.progress+=gain;
+  if(gain>1)notify('ЛОВКИЙ УДАР +2');
+  if(s.progress>=hitsRequired(w)){
+    if(Math.random()*100<chance(w)){
+      s.defects++;s.progress=Math.max(0,Math.floor(hitsRequired(w)*.5));
+      notify('БРАК! НУЖНО ИСПРАВИТЬ');tone(130,.25,'sawtooth');flash=20;
+    }else{
+      s.produced++;
+      if(s.special)receive(recipe().reward);
+      s.unitStarted=false;s.progress=0;
+      if(s.produced>=s.quantity){specialJustFinished=s.special;finishOrder()}
+      else notify('ИЗДЕЛИЕ ГОТОВО: '+s.produced+'/'+s.quantity);
+    }
+  }
+  save();update();return true;
+}
+
+function update(){
+  const r=recipe(),w=selected(),owner=s.accepted?s.workers[s.assigned]:null;
+  const required=owner?hitsRequired(owner):Math.max(2,r.hits);
+  const shown=s.open||s.accepted;
+  $('#money').textContent=s.money;
+  $('#level').textContent=workshopLevel();
+  $('#completed').textContent=s.done;
+  $('#defects').textContent=s.defects;
+  $('#orderBadge').textContent=s.accepted?'ЗАКАЗ В РАБОТЕ':s.open?'ДЕТАЛИ ЗАКАЗА':'НОВЫЙ ЗАКАЗ';
+  $('#orderName').textContent=shown?(s.special?'Заказ лорда: ':'')+s.quantity+' × '+r.name:'Письмо от заказчика';
+  $('#orderDescription').textContent=shown?(s.special?'Лорду нужны 30 мечей. За каждый готовый меч — 28 монет, по завершении — бонус 100. Можно отказаться до начала.':r.desc):'На доске появилось новое уведомление.';
+  $('#reward').textContent=shown?(s.special?r.reward*s.quantity+100:r.reward*s.quantity)+' ◈':'?';
+  $('#required').textContent=shown?tiers[r.tier]:'?';
+  $('#orderWorker').textContent=shown?(hasSpecialist()?names[r.tier-1]:'не нанят'):'?';
+  const ob=$('#orderButton');
+  ob.textContent=s.accepted?'Заказ принят':s.open?'Принять заказ':'Открыть заказ';
+  ob.disabled=s.accepted;
+  ob.classList.toggle('notification',!s.open&&!s.accepted);
+  let extra=shown?'На изделие: '+materialText()+'. '+(s.special?'Оплата за каждый меч; бонус после всего заказа. ':''):'';
+  if(shown&&!hasSpecialist())extra+=' Для заказа нужен «'+tiers[r.tier]+'».';
+  if(s.special&&s.open&&!s.accepted)extra+=' <button id="decline" class="btn small secondary">Отказаться</button>';
+  setHTML('#orderExtra',extra);
+  setHTML('#materials',Object.entries(materials).map(([k,v])=>
+    `<div class="material-row"><span>${v.name}: <b>${s.inventory[k]}</b></span><button class="btn small secondary" data-material="${k}" data-amount="1" ${s.money<v.price?'disabled':''}>+1 · ${v.price} ◈</button><button class="btn small secondary" data-material="${k}" data-amount="5" ${s.money<v.price*5?'disabled':''}>+5 · ${v.price*5} ◈</button></div>`
+  ).join('')+((s.accepted&&!s.unitStarted&&!enough()&&s.money<3)?`<button class="btn small secondary" data-loan="1" style="margin-top:8px">Займ на материалы: +10 ◈</button><div class="muted">Долг: ${s.debt||0} ◈ · погашение из половины наград</div>`:''));
+  $('#sceneStatus').textContent=s.accepted?'КУЁТ '+names[s.assigned].toUpperCase():'ОЖИДАНИЕ ЗАКАЗА';
+  let hint;
+  if(!s.accepted)hint='Откройте уведомление на доске и примите заказ. Каждый заказ закрепляется за одним кузнецом.';
+  else if(!owner)hint='Для этого заказа нет подходящего кузнеца.';
+  else if(!s.unitStarted&&!enough())hint='Не хватает материалов: купите их в разделе «'+(isPhone()?'Склад':'Материалы')+'». Заказ ждёт кузнеца '+names[s.assigned]+'.';
+  else hint='Заказ выполняет только '+names[s.assigned]+(touchDevice?'. Тап по его рабочему месту или кнопка внизу — удар. ':'. Клик по его рабочему месту или пробел — удар. ')+(s.selected!==s.assigned?names[s.selected]+' выбран для обучения. ':'')+'Шанс брака '+chance(owner)+'%.';
+  $('#hint').textContent=hint;
+  $('#progress').style.width=(s.accepted?Math.min(100,s.progress/required*100):0)+'%';
+  $('#progressText').textContent=s.accepted?`Изделие ${Math.min(s.produced+1,s.quantity)} / ${s.quantity} · ${names[s.assigned]}: ${s.progress} / ${required} ударов`:'Нет принятого заказа';
+  const sb=$('#strike'),phone=isPhone(),noMaterials=s.accepted&&!s.unitStarted&&!enough();
+  sb.disabled=!s.accepted&&!phone;
+  sb.classList.toggle('idle',phone&&(!s.accepted&&s.open&&(s.special||!hasSpecialist())||noMaterials));
+  sb.textContent=phone
+    ?(!s.accepted?(!s.open?'Открыть заказ':s.special||!hasSpecialist()?'К доске заказов':'Принять: '+r.name):noMaterials?'Купить материалы':'⚒\uFE0E УДАРИТЬ')
+    :'⚒\uFE0E '+(s.accepted?names[s.assigned]:'Ударить')+(touchDevice?'':' · пробел');
+  $('.tab[data-tab=order]').classList.toggle('alert',!s.accepted);
+  $('.tab[data-tab=shop]').classList.toggle('alert',noMaterials);
+  setHTML('#workerList',[0,1,2].map(i=>{
+    const hired=i<s.workers.length,x=s.workers[i];
+    const craft=roleRecipes[i].map(id=>recipes[id].name).join(' · ');
+    if(!hired)return `<div class="worker locked"><span class="worker-top"><b>0${i+1} · ${names[i]}</b><em>${tiers[i+1]}</em></span><small class="craft-list">${craft}</small><span class="worker-state">Не нанят</span></div>`;
+    const assigned=s.accepted&&i===s.assigned;
+    const state=assigned?'Куёт: '+recipe().name:(i===s.selected?'Выбран для обучения':'Свободен');
+    return `<button class="worker ${i===s.selected?'selected':''} ${assigned?'assigned':''}" data-worker="${i}"><span class="worker-top"><b>0${i+1} · ${names[i]}</b><em>${tiers[i+1]}</em></span><small class="craft-list">${craft}</small><span class="worker-state">${state}</span><small class="worker-stats">Мастерство ${x.mastery+1} · брак ${chance(x)}%</small></button>`;
+  }).join(''));
+  const hire=$('#hire');
+  hire.disabled=s.workers.length>=3||s.money<hireCost();
+  hire.textContent=s.workers.length>=3?'Все кузнецы наняты':`Нанять: ${tiers[s.workers.length+1]} · ${hireCost()} ◈`;
+  $('#chosen').textContent=names[s.selected];
+  const defs=[['mastery','Мастерство','Снижает брак; повышает опытность'],['speed','Скорость','На 1 удар меньше на изделие'],['skill','Умение','Шанс двойного прогресса +10%'],['quality','Аккуратность','Брак −2 процентных пункта']];
+  setHTML('#upgradeList',defs.map(([key,name,desc])=>{
+    const lv=w[key],price=upCost(key,w),max=upgradeMax[key];
+    return `<button class="upgrade" data-up="${key}" ${lv>=max||s.money<price?'disabled':''}><b>${name} ${lv}/${max}</b><span>${lv>=max?'МАКС':price+' ◈'}</span><small>${desc}</small></button>`;
+  }).join(''));
+  const ac=s.autoForge===0?40:Math.floor(40*Math.pow(1.8,s.autoForge));
+  setHTML('#automation',`<button class="upgrade" data-auto="forge" ${workshopLevel()<3||s.money<ac||s.autoForge>=6?'disabled':''}><b>Бесперебойная работа ${s.autoForge}/6</b><span>${s.autoForge>=6?'МАКС':ac+' ◈'}</span><small>${workshopLevel()<3?'Доступно с 3 уровня. ':'Скорость: '+(s.autoForge?(s.autoForge*.5).toFixed(1):'0')+' ударов/сек. '}Следующий уровень +0,5 удара/сек кузнецу, закреплённому за заказом.</small></button><button class="upgrade" data-auto="order" ${workshopLevel()<4||s.money<60||s.autoOrder?'disabled':''}><b>Автоприём заказов</b><span>${s.autoOrder?'КУПЛЕНО':'60 ◈'}</span><small>С 4 уровня. Обычные заказы принимаются автоматически и сразу назначаются своему кузнецу; особые — только вручную.</small></button><div class="muted" style="margin-top:8px">Автоковка работает, пока игра открыта. Материалы покупаются вручную.</div>`);
+  $('#sound').textContent=s.sound?'♪ Звук: вкл.':'♪ Звук: выкл.';
+}
+
+$('#orderButton').onclick=()=>{
+  if(s.accepted)return;
+  if(!s.open){s.open=true;tone(450,.1,'triangle');save();update()}
+  else acceptOrder(false);
+};
+$('#materials').onclick=e=>{
+  if(e.target.closest('[data-loan]')){
+    if(s.accepted&&!s.unitStarted&&!enough()&&s.money<3){s.money+=10;s.debt=(s.debt||0)+10;notify('ЗАЙМ +10 ◈');save();update()}
+    return;
+  }
+  const b=e.target.closest('[data-material]');if(!b)return;
+  const k=b.dataset.material,amount=+b.dataset.amount||1,price=materials[k].price*amount;
+  if(s.money>=price){s.money-=price;s.inventory[k]+=amount;save();update()}
+};
+$('#orderExtra').onclick=e=>{
+  if(e.target.id==='decline'){
+    s.special=false;s.quantity=1;s.produced=0;s.recipe=nextRecipe();
+    s.open=false;s.accepted=false;s.assigned=-1;s.progress=0;s.unitStarted=false;
+    save();update();
+  }
+};
+$('#automation').onclick=e=>{
+  const b=e.target.closest('[data-auto]');if(!b)return;
+  let bought=false;
+  if(b.dataset.auto==='forge'){
+    const price=s.autoForge===0?40:Math.floor(40*Math.pow(1.8,s.autoForge));
+    if(workshopLevel()>=3&&s.money>=price&&s.autoForge<6){s.money-=price;s.autoForge++;bought=true}
+  }else if(workshopLevel()>=4&&s.money>=60&&!s.autoOrder){s.money-=60;s.autoOrder=true;bought=true}
+  if(bought){notify('АВТОМАТИЗАЦИЯ КУПЛЕНА');save();update()}
+};
+$('#workerList').onclick=e=>{
+  const b=e.target.closest('[data-worker]');if(!b)return;
+  s.selected=+b.dataset.worker;save();update();
+};
+$('#hire').onclick=()=>{
+  if(s.workers.length<3&&s.money>=hireCost()){
+    s.money-=hireCost();s.workers.push(worker(s.workers.length+1));s.selected=s.workers.length-1;
+    notify('НОВЫЙ КУЗНЕЦ!');tone(660,.2,'triangle');save();update();
+  }
+};
+$('#upgradeList').onclick=e=>{
+  const b=e.target.closest('[data-up]');if(!b)return;
+  const k=b.dataset.up,w=selected(),cost=upCost(k,w);
+  if(w[k]<upgradeMax[k]&&s.money>=cost){s.money-=cost;w[k]++;notify('ОБУЧЕНИЕ ЗАВЕРШЕНО');tone(650,.15,'triangle');save();update()}
+};
+function strikeButton(){
+  if(isPhone()){
+    if(!s.accepted){
+      if(performance.now()-orderDoneAt<700)return; // не принять новый заказ случайно, добивая прошлый
+      if(!s.open){s.open=true;tone(450,.1,'triangle');setTab('order');save();update()}
+      else if(s.special||!hasSpecialist())setTab('order',true); // особый заказ — только кнопкой на доске
+      else acceptOrder(false);
+      return;
+    }
+    if(!s.unitStarted&&!enough()){setTab('shop',true);return}
+  }
+  strike(s.assigned);
+}
+/* Удар сразу при касании: быстрые тапы и два пальца не теряются. */
+let skipClick=0;
+$('#strike').addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='touch'||$('#strike').disabled)return;
+  skipClick=performance.now();strikeButton();
+});
+$('#strike').onclick=()=>{if(skipClick&&performance.now()-skipClick<1000){skipClick=0;return}skipClick=0;strikeButton()};
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab)};
+phoneQuery.addEventListener?phoneQuery.addEventListener('change',()=>update()):phoneQuery.addListener(()=>update());
+document.addEventListener('touchstart',()=>{},{passive:true}); // включает :active в Safari
+document.addEventListener('touchend',()=>{if(s.sound&&audio&&audio.state!=='running')audio.resume().catch(()=>{})},{passive:true});
+for(const ev of ['pagehide','visibilitychange'])addEventListener(ev,()=>save(),true);
+$('#modalOk').onclick=()=>{const f=modalAction;$('#modal').hidden=true;modalAction=null;if(f)f()};
+$('#modalCancel').onclick=()=>{$('#modal').hidden=true;modalAction=null};
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'&&!e.repeat&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();strike(s.assigned)}
+});
+$('#sound').onclick=()=>{s.sound=!s.sound;if(s.sound)tone(500);save();update()};
+$('#reset').onclick=()=>{
+  showModal('Удалить сохранение и начать заново?',()=>{
+    s=fresh();particles=[];animation=[0,0,0];autoTick=0;orderTick=0;setTab('order');save();update();
+  });
+};
+$('#help').onclick=()=>showModal('КУЗНЕЧНАЯ АРТЕЛЬ · ВИД СВЕРХУ\n\nОткройте уведомление на доске и примите заказ. Заказ закрепляется за одним кузнецом: бить может только он. Нажмите на его рабочее место, большую кнопку или пробел — удар молотом.\n\nСпециализации без пересечений:\n1. Остап, подмастерье: нож, копьё, подкова.\n2. Мирон, оружейник: меч, кирка, молот, алебарда.\n3. Яромир, бронник: нагрудник, поножи, шлем, щит.\n\nПервый нож требует 5 ударов и приносит 10 монет. Иногда случается брак: часть работы придётся переделать. Обучайте выбранного кузнеца и нанимайте следующих. Новые типы заказов появляются после найма.\n\nМатериалы закупаются за монеты и расходуются при начале каждого изделия. С 3 уровня доступна автоковка, с 4 — автоприём обычных заказов. Автоматизация работает, пока игра открыта. Автосохранение работает в этом браузере.\n\nНа iPhone нет звука? Отключите беззвучный режим.');
+c.addEventListener('click',e=>{
+  const b=c.getBoundingClientRect(),x=(e.clientX-b.left)*W/b.width,y=(e.clientY-b.top)*H/b.height;
+  for(let i=0;i<3;i++){
+    const cx=stations[i].x;
+    if(x>=cx-104&&x<=cx+104&&y>=56&&y<=462){
+      if(i>=s.workers.length){notify('СНАЧАЛА НАЙМИТЕ '+tiers[i+1].toUpperCase());break}
+      s.selected=i;
+      if(s.accepted&&i===s.assigned)strike(i);
+      else{notify(names[i]+' · '+tiers[i+1].toUpperCase());save();update()}
+      break;
+    }
+  }
+});
+
+/* ---------- Пиксельная сцена: ортографический вид сверху ---------- */
+function R(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
+function alpha(a){ctx.globalAlpha=a}
+function hash(x,y){let n=(x*374761393+y*668265263)|0;n=(n^(n>>>13))*1274126177|0;return ((n^(n>>>16))>>>0)/4294967295}
+function pixelLine(x0,y0,x1,y1,col,width=2){
+  x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);
+  const dx=Math.abs(x1-x0),dy=Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let err=dx-dy;
+  ctx.fillStyle=col;
+  while(true){ctx.fillRect(x0-Math.floor(width/2),y0-Math.floor(width/2),width,width);if(x0===x1&&y0===y1)break;const e2=2*err;if(e2>-dy){err-=dy;x0+=sx}if(e2<dx){err+=dx;y0+=sy}}
+}
+function drawFloor(){
+  R(0,0,W,H,'#141110');
+  const cols=['#4a3b32','#514137','#463830','#55453a'];
+  for(let y=20;y<520;y+=24)for(let x=20;x<748;x+=24){
+    const h=hash(x,y);R(x,y,22,22,cols[Math.floor(h*cols.length)]);
+    R(x,y,22,1,'#5d4b3f');R(x,y,1,22,'#3a2e26');
+    if(h>.93){R(x+6,y+8,7,2,'#332820');R(x+12,y+14,4,2,'#332820')}
+  }
+}
+function drawWalls(t){
+  R(0,0,W,20,'#2a2320');R(0,520,W,20,'#2a2320');R(0,0,20,H,'#2a2320');R(748,0,20,H,'#2a2320');
+  for(let x=0;x<W;x+=32){R(x+1,1,30,18,'#5a4a3e');R(x+1,1,30,2,'#6d5a4b');R(x+1,521,30,18,'#4d3f35')}
+  for(let y=20;y<520;y+=32){R(1,y+1,18,30,'#54453a');R(749,y+1,18,30,'#54453a')}
+  R(20,20,W-40,2,'#7a5b42');R(20,518,W-40,2,'#7a5b42');R(20,20,2,H-40,'#7a5b42');R(746,20,2,H-40,'#7a5b42');
+  // окно и лунный свет
+  R(344,2,80,16,'#27363d');R(348,4,72,12,'#3d5663');R(382,2,4,16,'#7a5b42');R(344,9,80,3,'#7a5b42');
+  alpha(.07);R(350,22,68,90,'#9fc3d9');alpha(1);
+  // дверь
+  R(336,516,96,24,'#1a1512');R(340,516,88,6,'#8a6242');for(let x=344;x<424;x+=12)R(x,522,8,14,'#5f4632');
+  // факелы
+  for(const x of [60,708]){R(x-3,22,6,10,'#3f3a36');const f=4+Math.floor((Math.sin(t/110+x)+1)*3);R(x-4,22-f,8,f,'#ef8841');R(x-2,24-f,4,Math.max(2,f-3),'#ffca75');alpha(.1);R(x-16,20,32,40,'#ff8c42');alpha(1)}
+}
+function drawDecor(t){
+  // полки с инструментом у верхней стены, вне дымоходов
+  for(const bx of [28,664]){
+    R(bx,26,76,10,'#6b4a32');R(bx,26,76,2,'#8a6242');
+    for(let i=0;i<2;i++){const x=bx+18+i*34;R(x,36,3,22,'#9c6b42');if(i%2===0)R(x-6,54,15,7,'#8e8a84');else{R(x-7,54,17,3,'#aaa69e');R(x-7,54,3,8,'#aaa69e');R(x+7,54,3,8,'#aaa69e')}}
+  }
+  // ящики и бочки в нижних углах
+  R(36,458,64,44,'#3a2a20');R(40,462,56,36,'#8a593a');R(40,478,56,4,'#5f3d28');R(66,462,4,36,'#5f3d28');
+  R(108,468,40,34,'#6b4a32');R(112,472,32,26,'#9c7049');R(108,480,40,4,'#3f3a36');
+  R(668,456,44,50,'#3a2a20');R(672,460,36,42,'#765039');R(672,470,36,4,'#3f3a36');R(672,490,36,4,'#3f3a36');R(676,462,28,6,'#4f7386');
+  // мешки у подмастерья
+  R(180,470,34,28,'#8a6f4a');R(184,466,26,8,'#a5875c');R(190,478,14,3,'#6b543a');
+}
+function drawForge(cx,y,t,i){
+  const lit=i<s.workers.length;
+  alpha(lit?.12:.04);R(cx-62,y-8,124,104,'#ff8c42');alpha(1);
+  R(cx-54,y,108,88,'#2a2320');
+  for(let yy=0;yy<88;yy+=16)for(let xx=0;xx<108;xx+=22){const h=hash(cx+xx,y+yy);R(cx-54+xx+1,y+yy+1,20,14,h>.5?'#6d5a4b':'#5a4a3e')}
+  R(cx-40,y+18,80,52,'#1b1512');
+  for(let k=0;k<10;k++){const h=hash(k,i+9);R(cx-36+k*7,y+58+Math.floor(h*6),6,4,h>.5?'#7e2d1e':'#4a1d16')}
+  if(lit){
+    for(let k=0;k<8;k++){const h=6+Math.floor((Math.sin(t/120+k*1.7+i)+1)*6);R(cx-32+k*8,y+64-h,6,h,'#ef8841');R(cx-30+k*8,y+66-h/2,3,Math.max(2,h-4),'#ffca75')}
+    for(let k=0;k<5;k++){const off=(t/18+k*19)%58;alpha(Math.max(0,.7-off/70));R(cx-18+k*9,y-28-off,2,2,'#ffb066');alpha(1)}
+    for(let k=0;k<3;k++){const off=(t/30+k*23)%46;alpha(Math.max(0,.25-off/120));R(cx-10+k*10,y-34-off,6,4,'#8a8078');alpha(1)}
+  }
+  R(cx-22,y-28,44,28,'#211b18');for(let xx=0;xx<44;xx+=8)R(cx-20+xx,y-26,4,24,'#3a332d');
+  R(cx+58,y+28,22,34,'#6b4632');R(cx+62,y+32,14,26,'#8a5d46');R(cx+54,y+40,8,6,'#3f3a36');
+}
+function drawAnvil(cx,y){
+  R(cx-50,y+36,100,10,'#241c18');
+  R(cx-24,y+24,48,16,'#3f3a36');R(cx-16,y+16,32,12,'#5a514a');
+  R(cx-44,y+4,88,24,'#6e6a64');R(cx-38,y+8,76,16,'#aaa69e');R(cx-38,y+8,76,3,'#c6c2ba');
+  R(cx-52,y+10,8,12,'#8e8a84');R(cx-58,y+12,6,8,'#8e8a84');R(cx-62,y+14,4,4,'#8e8a84');
+  R(cx+44,y+8,8,16,'#8e8a84');R(cx+24,y+12,4,4,'#4a4642');
+}
+function drawBarrel(x,y){R(x,y+4,28,32,'#6b4a32');R(x,y+8,28,4,'#3f3a36');R(x,y+26,28,4,'#3f3a36');R(x+4,y+6,20,8,'#4f7386');R(x+6,y+8,10,2,'#8fb4c9')}
+function drawToolRack(x,y){R(x,y,18,64,'#5f4632');pixelLine(x+5,y+8,x+5,y+30,'#9c6b42',3);R(x+1,y+28,11,6,'#8e8a84');pixelLine(x+12,y+10,x+12,y+44,'#aaa69e',2);pixelLine(x+8,y+44,x+16,y+44,'#aaa69e',2)}
+function drawHammer(hx,hy,headX,headY,vertical=false){
+  pixelLine(hx,hy,headX,headY,'#9c6b42',3);
+  if(vertical){R(headX-4,headY-8,8,16,'#aaa69e');R(headX-2,headY-6,3,12,'#ded0b5')}
+  else{R(headX-8,headY-4,16,8,'#aaa69e');R(headX-6,headY-2,12,3,'#ded0b5')}
+}
+function drawWorkerTop(i,cx,cy,t,active){
+  const [dark,light]=roleColors[i],skin='#d69c72',a=animation[i];
+  const bob=active?0:Math.round(Math.sin(t/650+i*2)*1);
+  cy+=bob;
+  R(cx-26,cy+26,52,8,'#241c18');
+  R(cx-18,cy+18,14,12,'#2b2422');R(cx+4,cy+18,14,12,'#2b2422');
+  R(cx-16,cy+8,12,14,'#4a403a');R(cx+4,cy+8,12,14,'#4a403a');
+  R(cx-24,cy-8,48,30,dark);R(cx-16,cy-4,32,26,'#6b4632');R(cx-12,cy,24,3,'#8a5d46');
+  R(cx-28,cy-6,56,12,light);R(cx-28,cy-6,56,3,dark);
+  // затылок и кепка: лицо не видно, кузнец смотрит на наковальню
+  R(cx-14,cy-30,28,26,'#211b1a');R(cx-10,cy-26,20,18,'#49362e');
+  R(cx-12,cy-32,24,10,light);R(cx-12,cy-32,24,3,dark);
+  R(cx-16,cy-20,4,8,skin);R(cx+12,cy-20,4,8,skin);
+  // левая рука с клещами
+  R(cx-26,cy-12,10,16,skin);R(cx-24,cy-38,8,28,skin);R(cx-24,cy-44,10,8,skin);
+  if(active){pixelLine(cx-19,cy-44,cx-8,246,'#77736b',2);pixelLine(cx-15,cy-44,cx-4,246,'#77736b',2)}
+  // правая рука с молотом: три различимые фазы удара
+  const sx=cx+20,sy=cy-2;
+  if(!active){R(cx+18,cy-10,10,18,skin);R(cx+26,cy-2,10,10,skin);drawHammer(cx+31,cy+3,cx+38,cy-10,true);return}
+  if(a>.6){R(cx+18,cy-12,12,14,skin);pixelLine(sx,sy,cx+34,cy-28,skin,8);R(cx+30,cy-34,10,10,skin);drawHammer(cx+35,cy-29,cx+44,cy-46,true)}
+  else if(a>.25){pixelLine(sx,sy,cx+26,cy-40,skin,8);R(cx+22,cy-46,10,10,skin);drawHammer(cx+27,cy-41,cx+22,cy-62,false)}
+  else{pixelLine(sx,sy,cx+12,cy-56,skin,8);R(cx+8,cy-62,10,10,skin);drawHammer(cx+13,cy-57,cx+2,cy-74,false)}
+}
+function drawItemIcon(icon,x,y,hot){
+  const metal=hot?'#ffd19a':'#b9c0c4',edge=hot?'#fff0c1':'#ded0b5',wood='#9c6b42',dark='#7a6a58';
+  if(hot){alpha(.22);R(x-18,y-10,36,20,'#ff8c42');alpha(1)}
+  switch(icon){
+    case 'knife':R(x-14,y-2,8,5,wood);R(x-6,y-3,20,5,metal);R(x+14,y-2,4,3,edge);R(x-6,y-3,20,1,edge);break;
+    case 'spear':R(x-18,y-1,28,3,wood);R(x+10,y-4,10,8,metal);R(x+20,y-2,4,4,edge);R(x+8,y-3,3,6,dark);break;
+    case 'horseshoe':R(x-9,y-8,18,4,metal);R(x-9,y-4,4,12,metal);R(x+5,y-4,4,12,metal);R(x-7,y-6,2,2,dark);R(x+5,y-6,2,2,dark);R(x-7,y+4,2,2,dark);R(x+5,y+4,2,2,dark);break;
+    case 'sword':R(x-18,y-1,8,3,wood);R(x-10,y-6,3,12,dark);R(x-7,y-2,24,4,metal);R(x+17,y-1,4,2,edge);R(x-7,y-2,24,1,edge);R(x-20,y-2,3,4,metal);break;
+    case 'pick':R(x-2,y-10,4,22,wood);R(x-14,y-8,28,4,metal);R(x-16,y-6,4,6,metal);R(x+12,y-6,4,6,metal);R(x-14,y-8,28,1,edge);break;
+    case 'hammer':R(x-14,y-1,20,3,wood);R(x+6,y-6,10,12,metal);R(x+6,y-6,10,2,edge);break;
+    case 'halberd':R(x-20,y-1,34,3,wood);R(x+8,y-8,10,14,metal);R(x+18,y-6,4,10,edge);R(x+12,y-12,4,6,metal);R(x+6,y-3,3,6,dark);break;
+    case 'helmet':R(x-8,y-8,16,12,metal);R(x-10,y+2,20,4,metal);R(x-2,y-4,4,10,dark);R(x-8,y-8,16,2,edge);break;
+    case 'armor':R(x-10,y-9,20,18,metal);R(x-14,y-9,6,8,metal);R(x+8,y-9,6,8,metal);R(x-6,y-5,12,3,edge);R(x-4,y+2,8,6,dark);break;
+    case 'legs':R(x-9,y-8,7,18,metal);R(x+2,y-8,7,18,metal);R(x-9,y-8,7,2,edge);R(x+2,y-8,7,2,edge);R(x-8,y+6,5,3,dark);R(x+3,y+6,5,3,dark);break;
+    case 'shield':R(x-9,y-11,18,22,wood);R(x-7,y-9,14,18,metal);R(x-3,y-3,6,6,edge);R(x-9,y-11,18,2,dark);R(x-9,y+9,18,2,dark);break;
+  }
+}
+function drawStation(i,t){
+  const cx=stations[i].x,hired=i<s.workers.length,active=s.accepted&&i===s.assigned,sel=i===s.selected,big=isPhone();
+  // рабочий коврик
+  R(cx-96,168,192,248,'#3a2c24');R(cx-96,168,192,2,'#5f4632');R(cx-96,414,192,2,'#241c18');R(cx-96,168,2,248,'#5f4632');R(cx+94,168,2,248,'#241c18');
+  for(let y=176;y<410;y+=16)R(cx-90,y,180,1,'#46362b');
+  if(active){const pulse=Math.sin(t/180)>0?'#9fc39a':'#7fa87a';R(cx-98,166,196,2,pulse);R(cx-98,416,196,2,pulse);R(cx-98,166,2,252,pulse);R(cx+96,166,2,252,pulse)}
+  if(sel&&!active){for(const [dx,dy] of [[-96,168],[88,168],[-96,408],[88,408]])R(cx+dx,dy,8,8,'#f0b46a')}
+  drawForge(cx,70,t,i);
+  drawAnvil(cx,228);
+  drawBarrel(cx-86,236);
+  drawToolRack(cx+62,220);
+  if(hired)drawWorkerTop(i,cx,320,t,active);
+  if(active){
+    if(s.unitStarted)drawItemIcon(recipe().icon,cx,246,true);
+    else{R(cx-10,243,20,6,'#77736b');R(cx-8,244,16,2,'#9a968e')}
+  }
+  if(!hired){
+    alpha(.58);R(cx-96,168,192,248,'#141110');alpha(1);
+    R(cx-8,268,16,14,'#8a6f4a');R(cx-5,260,10,8,'#8a6f4a');R(cx-3,262,6,6,'#141110');R(cx-2,272,4,6,'#3a2a20');
+    ctx.textAlign='center';ctx.fillStyle='#d8c6ae';
+    if(big){ctx.font='bold 22px Menlo,monospace';ctx.fillText(tiers[i+1],cx,312)}
+    else{ctx.font='bold 11px monospace';ctx.fillText('МЕСТО '+tiers[i+1].toUpperCase(),cx,306);
+    ctx.fillStyle='#b7a48f';ctx.font='10px monospace';ctx.fillText('Наймите в панели справа',cx,322)}
+  }
+  ctx.textAlign='center';
+  if(big){
+    R(cx-80,420,160,48,'#1b1714');
+    ctx.fillStyle=active?'#ffdbac':'#d8c6ae';ctx.font='bold 22px Menlo,monospace';ctx.fillText(names[i],cx,440);
+    ctx.fillStyle=active?'#9fc39a':'#b7a48f';ctx.font='18px Menlo,monospace';ctx.fillText(active?'в работе':hired?'свободен':'не нанят',cx,461);
+    ctx.textAlign='left';return;
+  }
+  ctx.fillStyle=active?'#ffdbac':'#d8c6ae';ctx.font='bold 11px monospace';ctx.fillText(names[i].toUpperCase(),cx,430);
+  ctx.fillStyle='#b7a48f';ctx.font='9px monospace';ctx.fillText(tiers[i+1],cx,443);
+  ctx.fillStyle=active?'#9fc39a':(hired?'#8a7a68':'#6a5a4a');ctx.font='bold 9px monospace';
+  ctx.fillText(active?'В РАБОТЕ':(hired?'СВОБОДЕН':'НЕ НАНЯТ'),cx,456);
+  ctx.textAlign='left';
+}
+function scene(t){
+  drawFloor();drawWalls(t);drawDecor(t);
+  for(let i=0;i<3;i++)drawStation(i,t);
+  for(const p of particles){alpha(Math.min(1,p.life/18));R(p.x,p.y,p.size,p.size,p.color);alpha(1)}
+  if(flash>0){R(0,0,W,4,'#c55e46');R(0,H-4,W,4,'#c55e46');R(0,0,4,H,'#c55e46');R(W-4,0,4,H,'#c55e46')}
+}
+
+function loop(t){
+  const dt=Math.min(100,t-last||16);last=t;
+  if(s.autoOrder&&!s.accepted&&!s.special){
+    orderTick+=dt;
+    if(orderTick>=800){orderTick=0;acceptOrder(true)}
+  }else orderTick=0;
+  if(s.autoForge&&s.accepted){
+    autoTick+=dt;
+    const interval=1000/(s.autoForge*.5);
+    if(autoTick>=interval){autoTick-=interval;strike(s.assigned,true)} // только владелец заказа
+  }else autoTick=0;
+  for(let i=0;i<3;i++)animation[i]=Math.max(0,animation[i]-dt/220);
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];p.x+=p.vx*dt/16;p.y+=p.vy*dt/16;p.vy+=.14*dt/16;p.life-=dt/16;
+    if(p.life<=0)particles.splice(i,1);
+  }
+  if(notice>0){notice-=dt/16;if(notice<=0)$('#toast').classList.remove('show')}
+  flash=Math.max(0,flash-dt/16);
+  scene(t);requestAnimationFrame(loop);
+}
+setTab('order');save();update();requestAnimationFrame(loop);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{}); // офлайн-запуск
+</script>
+</body>
+</html>
